@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>F 题全地形小车技术方案</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="f-题全地形小车技术方案">F 题全地形小车技术方案</h1>
+<p><strong>第一版目标</strong>　用现有硬件实现自主出发、循迹、按路口转向、穿越遮线障碍并重新接线。四轮行驶稳定后，接入大阶梯、窄桥和高台动作。当前处于方案阶段，引脚和额定参数已核对，线束、供电和实车通过率待验证。</p>
+<h2 id="1-系统分工">1　系统分工</h2>
+<table>
+<thead>
+<tr class="header">
+<th>模块</th>
+<th>第一版配置</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主控</td>
+<td>STM32F407VET6</td>
+<td>路段状态、左右轮目标、航向修正、舵机动作、异常停车</td>
+</tr>
+<tr class="even">
+<td>电机驱动</td>
+<td>亚博 YB-ESF01 V2.0 四路编码电机驱动板</td>
+<td>接收 F407 串口指令，驱动四轮，采集并回传编码器数据</td>
+</tr>
+<tr class="odd">
+<td>底盘</td>
+<td>4 台 JGB37-520，12 V、30∶1、空载 333 rpm；四个直径 80 mm 的轮胎</td>
+<td>四轮差速，同侧两轮执行同方向目标；逐轮校准转向与计数符号</td>
+</tr>
+<tr class="even">
+<td>视觉</td>
+<td>OpenMV</td>
+<td>返回黑线位置、路口及数据有效状态，沿用朋友工程同一分支的协议</td>
+</tr>
+<tr class="odd">
+<td>辅助感知</td>
+<td>逐飞 IMU660RA（BMI270）、五路灰度模块</td>
+<td>IMU 提供短时航向和俯仰；灰度辅助确认出口线</td>
+</tr>
+<tr class="even">
+<td>越障执行</td>
+<td>两只 MG995，左右前臂各一；尾部先用被动轮</td>
+<td>前支撑轮搭台，驱动轮推车；尾部承重效果通过配重试验确认</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-接线表">2　接线表</h2>
+<p>以下为第一版约定，按模块端子名称接线。四轮的 PWM
+和八根编码器信号均由亚博板管理，无需在 F407 上另占四组定时器。</p>
+<table>
+<thead>
+<tr class="header">
+<th>外设</th>
+<th>F407 或亚博板端</th>
+<th>对端</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OpenMV</td>
+<td>PA9 / USART1_TX，PA10 / USART1_RX，GND</td>
+<td>依次接 OpenMV 所选串口 RX、TX、GND。项目参数 115200、8N1，按实际
+OpenMV 板型查对应引脚</td>
+</tr>
+<tr class="even">
+<td>亚博板</td>
+<td>PA2 / USART2_TX，PA3 / USART2_RX，GND</td>
+<td>依次接亚博右侧 UART 口
+RX2、TX2、GND；115200、8N1、无流控。分别供电时串口 5V 针留空</td>
+</tr>
+<tr class="odd">
+<td>四台电机</td>
+<td>亚博 M1 左前、M2 左后、M3 右前、M4 右后</td>
+<td>每路六线按电机两端、编码器电源、地、A、B
+对应。此轮序是本车软件约定</td>
+</tr>
+<tr class="even">
+<td>IMU660RA</td>
+<td>PC10 软件 I²C 时钟、PC12 数据、3.3V、GND</td>
+<td>接 SCL、SDA、VCC、GND；I²C 上拉至 3.3 V，按模块定义设置 CS
+和地址选择脚</td>
+</tr>
+<tr class="odd">
+<td>五路灰度</td>
+<td>PD3、PD4、PD5、PD6、PD7</td>
+<td>依次接车身左至右
+L2、L1、M、R1、R2；先核对供电及输出电平，记录黑白逻辑</td>
+</tr>
+<tr class="even">
+<td>支撑臂</td>
+<td>PB8 左、PB15 右，各一路舵机信号</td>
+<td>舵机正极接独立稳压支路，地与 F407 共地</td>
+</tr>
+</tbody>
+</table>
+<p><strong>六针线束需按信号重排或核对。</strong>
+电机资料和亚博板图所列针序不同。以实物端子方向和通断关系确认电机动力线、编码器电源及地；相同
+PH2.0 插头只说明机械尺寸匹配。先接一台验证，再复制到其余三路。</p>
+<h2 id="3-供电与带载条件">3　供电与带载条件</h2>
+<ul>
+<li>台架用稳压 12 V 接亚博板蓝色动力端子，极性以板上 +、−
+为准。亚博四路板资料给出的推荐输入为 5～12 V，单路连续驱动电流默认 4
+A。订单对应电机参数表列额定电流 0.65 A、堵转 2.4
+A，单路选型可行。四轮同时重载还涉及电源、连接器、保护板与散热；四轮堵转电流算术合计约
+9.6 A，不作为测试动作。</li>
+<li>逻辑板与 OpenMV
+使用符合各板电源入口要求的稳压电源；双舵机使用与实物额定电压和双臂带载电流匹配的独立
+BEC，三路共地。电机与舵机的电流回路直接回到各自供电端。</li>
+<li>随车电池现有两块，标签分别为 12 V / 10000 mAh 与 12 V / 3000
+mAh。待确认满充电压、插头极性、允许放电电流后再选用。若满充电压高于驱动板推荐范围，采用适配满充输入与四轮负载的稳压方案，或换用厂商确认兼容的电源。电池容量不能用来推断峰值电流。</li>
+</ul>
+<h2 id="4-软件如何接通">4　软件如何接通</h2>
+<p>以朋友仓库 competition 分支的 F407 和 OpenMV
+两端工程作为配套基线。</p>
+<ol type="1">
+<li><strong>替换电机及里程接口。</strong> 将直接写 PWM、方向 GPIO
+和读取定时器计数的逻辑，改为 USART2
+设置四轮输出并解析四路编码器回包。集中维护 M1～M4
+轮序、左右符号及计数单位。USART2
+专用于驱动协议，迁移原调试输出。按实车转一圈测得的计数标定里程，重新设定按里程触发的路段。</li>
+<li><strong>适配 IMU。</strong> 将原 IMU660RC 底层换为 BMI270
+初始化、配置加载和六轴采样。保留航向、俯仰及数据有效性接口。静止校零后，用已知方向的右转与抬头动作验证符号。</li>
+<li><strong>修改舵机动作表。</strong>
+只配置左右两臂。删除第三路尾舵机请求及等待条件，逐只标定收起、搭台和回收位置。原车
+270° 参数和尾臂动作不能照搬。</li>
+<li><strong>组合路线。</strong> 平地按 OpenMV
+线偏差修正左右轮速；路口按当前路段选择转向；进入已知遮线路段后用编码器限制行程、IMU
+保持航向或判断坡段；离障后以视觉连续识线、灰度辅助确认，再恢复循迹。设置限程与超时，通信失联或越障超时进入停车状态。</li>
+</ol>
+<h2 id="5-比赛路线与验收">5　比赛路线与验收</h2>
+<p>比赛限时 5 分钟，取单次运行最高障碍分，多趟分数不累加。外围六项 60
+分，内围四项 80 分，高台 45
+分。路线先串联实测稳定的障碍，将登台安排在末段。若要同时拿窄桥和高台分，应先沿黑线方向从桥前端进入并从末端驶出，再单独组织登台。桥顶侧转进入高台不能预先计作完整通过窄桥。</p>
+<table>
+<thead>
+<tr class="header">
+<th>顺序</th>
+<th>只验证这一件事</th>
+<th>通过标志</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>F407 ↔︎ 亚博板串口</td>
+<td>开启累计计数上报，F407
+连续收到格式正确的四路计数；电机可暂时不接</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>单轮与四轮映射</td>
+<td>架空逐轮低速运行，指定轮转、其他轮停；每轮前进时上层计数均增加</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>自主循迹</td>
+<td>放车后沿直线、弯道行驶，在指定路口按计划转向</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>遮线障碍</td>
+<td>从正面进障，按航向与行程穿过，并从末端重新捕获黑线</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>双臂与动力带载</td>
+<td>两臂动作时主控和视觉持续工作；带电池通过窄桥后，单独试验桥顶转向及桥台过渡</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>单趟路线</td>
+<td>全程自主运行，记录每项进出方向、耗时、首次失误点和实际可计分项</td>
+</tr>
+</tbody>
+</table>
+<p><strong>当前先做第 1 项。</strong>
+串口回包正确后再接第一台电机。接口核对完成不等于已在赛场跑通，最终速度、里程门限、舵机位置与登台能力取决于实车联调。</p>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li>《全地形机器人（F题）》第 23～32 页，比赛规则与场地制作说明。</li>
+<li><a
+href="https://gitee.com/changxi-aa/quandixing/tree/competition">参考工程
+competition 分支</a></li>
+<li><a
+href="https://www.yahboom.net/study/L-MD520/14228/">亚博四路板技术参数</a></li>
+<li><a
+href="https://www.yahboom.net/public/upload/upload-html/1740571620/Control%20car%20and%20read%20encoder-USART.html">亚博
+STM32 串口接线与通信示例</a></li>
+<li><a
+href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf">Bosch
+BMI270 数据手册</a></li>
+</ul>
+</body>
+</html>
